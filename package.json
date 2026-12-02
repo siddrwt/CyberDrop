@@ -1,0 +1,28 @@
+{
+  "name": "cipherdrop",
+  "version": "1.0.0",
+  "description": "Zero-Knowledge Ephemeral Secret-Sharing Vault",
+  "main": "backend/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js"
+  },
+  "keywords": [
+    "zero-knowledge",
+    "ephemeral",
+    "secrets",
+    "vault",
+    "encryption"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "mongoose": "^8.9.5"
+  }
+}

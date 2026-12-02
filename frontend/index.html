@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CipherDrop — Zero-Knowledge Ephemeral Secret Vault</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="vault-header">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <rect x="9" y="11" width="6" height="5" rx="1"/>
+          <path d="M10 11V9a2 2 0 0 1 4 0v2"/>
+        </svg>
+        <h1 class="brand-title">CIPHER<span>DROP</span></h1>
+      </div>
+      <p class="brand-subtitle">Zero-Knowledge &bull; End-to-End Client Encrypted &bull; Ephemeral</p>
+      <div class="security-badge">
+        <span class="badge-dot"></span> CLIENT-SIDE AES-256-GCM &bull; ZERO-KNOWLEDGE
+      </div>
+    </header>
+
+    <main class="vault-body">
+      <!-- Create Secret Form Card -->
+      <section id="form-card" class="card">
+        <form id="secret-form">
+          <div class="form-group">
+            <label for="secret-input" class="form-label">
+              <span>Confidential Secret</span>
+              <span class="label-hint">Encrypted client-side before upload</span>
+            </label>
+            <textarea
+              id="secret-input"
+              class="form-control mono-field"
+              placeholder="Paste password, private key, credentials, or sensitive token here..."
+              rows="6"
+              required
+              autofocus
+            ></textarea>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="ttl-select" class="form-label">
+                <span>Vault Lifetime</span>
+                <span class="label-hint">Auto-purged</span>
+              </label>
+              <div class="select-wrapper">
+                <select id="ttl-select" class="form-control">
+                  <option value="600">10 Minutes</option>
+                  <option value="3600">1 Hour</option>
+                  <option value="86400" selected>24 Hours (1 Day)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="secret-pin" class="form-label">
+                <span>Security PIN</span>
+                <span class="label-hint">Optional 4–6 digits</span>
+              </label>
+              <input
+                type="password"
+                id="secret-pin"
+                class="form-control mono-field"
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="Optional 4–6 digit PIN"
+                autocomplete="new-password"
+              />
+            </div>
+          </div>
+
+          <div class="security-banner-note">
+            <span class="icon">&#9889;</span>
+            <span>Single-View Vault: Secret is permanently deleted from database immediately upon first decryption.</span>
+          </div>
+
+          <div id="status-message" class="status-msg"></div>
+
+          <button type="submit" id="submit-btn" class="btn btn-primary btn-block">
+            Encrypt &amp; Generate Link
+          </button>
+        </form>
+      </section>
+
+      <!-- Secret Created Result Card -->
+      <section id="result-card" class="card hidden">
+        <div class="result-header">
+          <div class="success-icon">
+            <svg class="state-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <h2 class="card-heading">Secret Encrypted &amp; Stored</h2>
+          <p class="card-desc">Share this one-time link. The decryption key sits solely in the URL hash fragment and was never sent to the server.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="secret-url" class="form-label">Shareable Link</label>
+          <div class="copy-input-group">
+            <input
+              type="text"
+              id="secret-url"
+              class="form-control mono-field url-display"
+              readonly
+              spellcheck="false"
+            />
+            <button type="button" id="copy-btn" class="btn btn-copy">Copy Link</button>
+          </div>
+        </div>
+
+        <div id="pin-notice-card" class="alert alert-info hidden">
+          <strong>PIN Protection Enabled:</strong> Be sure to share the 4–6 digit PIN with the recipient through a separate, secure channel.
+        </div>
+
+        <div class="alert alert-warning">
+          <strong>Security Notice:</strong> Anyone with this link (and PIN, if configured) can decrypt the secret once. Once opened and revealed, it is destroyed forever.
+        </div>
+
+        <button type="button" id="reset-btn" class="btn btn-secondary btn-block">
+          Create Another Secret
+        </button>
+      </section>
+    </main>
+
+    <footer class="vault-footer">
+      <p>Decryption keys remain in the URL fragment (#) and are never transmitted to the server.</p>
+    </footer>
+  </div>
+
+  <script type="module" src="/js/create.js"></script>
+</body>
+</html>
