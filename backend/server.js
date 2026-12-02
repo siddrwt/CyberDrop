@@ -38,9 +38,9 @@ app.use(
   })
 );
 
-// Body Parser Middleware
-app.use(express.json({ limit: '100kb' }));
-app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+// Body Parser Middleware (8mb limit supports up to 5MB encrypted files encoded in Base64URL)
+app.use(express.json({ limit: '8mb' }));
+app.use(express.urlencoded({ extended: true, limit: '8mb' }));
 
 // NoSQL Operator Injection Sanitization
 app.use(sanitizeBody);
@@ -65,6 +65,11 @@ app.get('/secret', (req, res) => {
 
 // Centralized Safe Error Handler
 app.use((err, req, res, next) => {
+  // Payload too large error handling
+  if (err.type === 'entity.too.large' || err.status === 413) {
+    return res.status(413).json({ error: 'Payload too large. Maximum file size is 5 MB.' });
+  }
+
   // Malformed JSON parsing error handling
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
     return res.status(400).json({ error: 'Malformed JSON payload.' });

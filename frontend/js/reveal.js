@@ -1,4 +1,4 @@
-import { decryptSecret } from './crypto.js';
+import { decryptPayload } from './crypto.js';
 
 const loadingState = document.getElementById('loading-state');
 const preRevealState = document.getElementById('pre-reveal-state');
@@ -8,11 +8,28 @@ const unlockPin = document.getElementById('unlock-pin');
 const pinErrorMsg = document.getElementById('pin-error-msg');
 
 const revealedState = document.getElementById('revealed-state');
+const textResultWrapper = document.getElementById('text-result-wrapper');
 const secretOutput = document.getElementById('secret-output');
 const copySecretBtn = document.getElementById('copy-secret-btn');
 
+const fileResultWrapper = document.getElementById('file-result-wrapper');
+const revealedFileName = document.getElementById('revealed-file-name');
+const revealedFileMeta = document.getElementById('revealed-file-meta');
+const revealedFileNoteBox = document.getElementById('revealed-file-note-box');
+const revealedFileNote = document.getElementById('revealed-file-note');
+const downloadFileBtn = document.getElementById('download-file-btn');
+
 const errorCard = document.getElementById('error-card');
 const errorMessage = document.getElementById('error-message');
+
+let decryptedFileBlobUrl = null;
+let decryptedDownloadName = 'secret-file';
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 // Extract secret ID from the last pathname segment: /s/:id
 const pathSegments = window.location.pathname.split('/').filter(Boolean);
@@ -53,7 +70,7 @@ async function checkStatus() {
   try {
     // Non-destructive metadata query (does NOT burn the secret)
     const response = await fetch(`/api/secrets/${secretId}/status`);
-    
+
     if (response.status === 404) {
       showError('Secret not found, expired, or already burned.');
       return;
@@ -148,15 +165,67 @@ revealBtn.addEventListener('click', async () => {
     }
 
     // 4. Decrypt locally in browser using Web Crypto API and scrub hash from address bar
-    const plaintext = await decryptSecret(data.encryptedData, data.iv);
+    const result = await decryptPayload(data.encryptedData, data.iv);
 
-    // 5. Present decrypted secret
+    // 5. Present decrypted secret (text or file)
     preRevealState.classList.add('hidden');
     revealedState.classList.remove('hidden');
-    secretOutput.textContent = plaintext;
+
+    if (result.kind === 'file') {
+      textResultWrapper.classList.add('hidden');
+      fileResultWrapper.classList.remove('hidden');
+
+      // Sanitize filename display & download attribute
+      const safeName = String(result.name || 'secret-file').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_');
+      decryptedDownloadName = safeName;
+
+      revealedFileName.textContent = safeName;
+      revealedFileMeta.textContent = `${formatBytes(result.size)} • ${result.type}`;
+
+      if (result.note) {
+        revealedFileNote.textContent = result.note;
+        revealedFileNoteBox.classList.remove('hidden');
+      } else {
+        revealedFileNoteBox.classList.add('hidden');
+      }
+
+      if (decryptedFileBlobUrl) {
+        URL.revokeObjectURL(decryptedFileBlobUrl);
+      }
+      const blob = new Blob([result.bytes], { type: result.type || 'application/octet-stream' });
+      decryptedFileBlobUrl = URL.createObjectURL(blob);
+    } else {
+      fileResultWrapper.classList.add('hidden');
+      textResultWrapper.classList.remove('hidden');
+      secretOutput.textContent = result.text;
+    }
   } catch (error) {
     console.error('Failed to reveal secret:', error);
     showError(error.message || 'Decryption failed or the secret has been permanently deleted.');
+  }
+});
+
+downloadFileBtn.addEventListener('click', () => {
+  if (!decryptedFileBlobUrl) return;
+  const link = document.createElement('a');
+  link.href = decryptedFileBlobUrl;
+  link.download = decryptedDownloadName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  const originalText = downloadFileBtn.textContent;
+  downloadFileBtn.textContent = 'Downloaded!';
+  downloadFileBtn.classList.add('btn-success');
+  setTimeout(() => {
+    downloadFileBtn.textContent = originalText;
+    downloadFileBtn.classList.remove('btn-success');
+  }, 2000);
+});
+
+window.addEventListener('beforeunload', () => {
+  if (decryptedFileBlobUrl) {
+    URL.revokeObjectURL(decryptedFileBlobUrl);
   }
 });
 

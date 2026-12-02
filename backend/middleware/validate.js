@@ -58,10 +58,16 @@ export function validateCreateSecret(req, res, next) {
   const { encryptedData, iv, ttlSeconds, pin } = req.body || {};
 
   const B64URL_REGEX = /^[A-Za-z0-9_-]+$/;
+  const MAX_ENCRYPTED_CHARS = 8 * 1024 * 1024; // ~5 MB binary file after Base64URL encoding
 
-  if (!encryptedData || typeof encryptedData !== 'string' || !B64URL_REGEX.test(encryptedData)) {
+  if (
+    !encryptedData ||
+    typeof encryptedData !== 'string' ||
+    encryptedData.length > MAX_ENCRYPTED_CHARS ||
+    !B64URL_REGEX.test(encryptedData)
+  ) {
     return res.status(400).json({
-      error: 'Invalid or missing encryptedData: must be a non-empty Base64URL string.'
+      error: 'Invalid or oversized encryptedData: must be a Base64URL string within 5 MB file limit.'
     });
   }
 
